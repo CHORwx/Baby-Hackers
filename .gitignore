@@ -1,37 +1,11 @@
-# --- Compiled Java & Build Outputs ---
-*.class
-*.jar
-*.war
-*.ear
-bin/
-build/
-dist/
-out/
-target/
-
-# --- NetBeans ---
-nbproject/private/
-nbbuild/
-nbdist/
-nbactions.xml
-nb-configuration.xml
-
-# --- Visual Studio Code ---
-.vscode/
-*.code-workspace
-
-# --- Antigravity IDE ---
-.antigravity/
-.gemini/
-
-# --- OS & Temporary Junk Files ---
-.DS_Store
-Thumbs.db
-desktop.ini
-*.log
-*.tmp
-*~
-
-# --- Secrets / API Keys (Keep your AI API key private!) ---
 .env
 config.properties
+api_key.txt
+*.class
+out/
+bin/
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
