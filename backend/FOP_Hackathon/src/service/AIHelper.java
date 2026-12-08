@@ -1,9 +1,16 @@
-import java.nio.file.Files;
-import java.nio.file.Path;
+package service;
+
+import exception.AIServiceException;
+import model.FoundItem;
+import model.Item;
+import model.LostItem;
+import util.ProjectPaths;
+
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.file.Files;
 
 public class AIHelper {
 
@@ -12,13 +19,13 @@ public class AIHelper {
 
     private static String loadApiKey() {
         try {
-            return Files.readString(Path.of(".env")).trim();
+            return Files.readString(ProjectPaths.getProjectRoot().resolve(".env")).trim();
         } catch (Exception e) {
             return "MISSING_API_KEY";
         }
     }
+
     public static String findMatches(LostItem lostItem, Item[] allItems, int itemCount) throws AIServiceException {
-        // 1. Collect all unresolved FoundItems from the plain array
         StringBuilder foundList = new StringBuilder();
         int foundCount = 0;
 
@@ -27,12 +34,12 @@ public class AIHelper {
             if (current instanceof FoundItem && !current.isResolved()) {
                 FoundItem found = (FoundItem) current;
                 foundList.append("- ID: ").append(found.getId())
-                         .append(" | Name: ").append(found.getName())
-                         .append(" | Description: ").append(found.getDescription())
-                         .append(" | Found At: ").append(found.getLocation())
-                         .append(" | Stored At: ").append(found.getStorageLocation())
-                         .append(" | Contact: ").append(found.getContact())
-                         .append("\n");
+                        .append(" | Name: ").append(found.getName())
+                        .append(" | Description: ").append(found.getDescription())
+                        .append(" | Found At: ").append(found.getLocation())
+                        .append(" | Stored At: ").append(found.getStorageLocation())
+                        .append(" | Contact: ").append(found.getContact())
+                        .append("\n");
                 foundCount++;
             }
         }
@@ -41,22 +48,19 @@ public class AIHelper {
             return "No unresolved found items are currently in the system to compare against.";
         }
 
-        // 2. Build the prompt for Gemini
-        String prompt = "You are a helpful campus Lost & Found assistant at Universiti Malaya. " +
-                "Compare the following LOST item against the list of FOUND items below. " +
-                "Identify the top matching found item(s) if any exist, explain briefly why they match, " +
-                "and include the Found Item ID, where it is stored, and the finder's contact. " +
-                "If none match, say 'No close matches found yet.' Keep your answer concise (3-4 sentences max).\n\n" +
-                "LOST ITEM:\n" +
-                "- ID: " + lostItem.getId() + " | Name: " + lostItem.getName() +
-                " | Description: " + lostItem.getDescription() + " | Lost At: " + lostItem.getLocation() + "\n\n" +
-                "AVAILABLE FOUND ITEMS:\n" + foundList.toString();
+        String prompt = "You are a helpful campus Lost & Found assistant at Universiti Malaya. "
+                + "Compare the following LOST item against the list of FOUND items below. "
+                + "Identify the top matching found item(s) if any exist, explain briefly why they match, "
+                + "and include the Found Item ID, where it is stored, and the finder's contact. "
+                + "If none match, say 'No close matches found yet.' Keep your answer concise (3-4 sentences max).\n\n"
+                + "LOST ITEM:\n"
+                + "- ID: " + lostItem.getId() + " | Name: " + lostItem.getName()
+                + " | Description: " + lostItem.getDescription() + " | Lost At: " + lostItem.getLocation() + "\n\n"
+                + "AVAILABLE FOUND ITEMS:\n" + foundList;
 
-        // 3. Escape special characters so the JSON payload stays valid
         String escapedPrompt = escapeJson(prompt);
         String jsonBody = "{\"contents\": [{\"parts\": [{\"text\": \"" + escapedPrompt + "\"}]}]}";
 
-        // 4. Send HTTP POST request to Gemini API
         try {
             HttpClient client = HttpClient.newHttpClient();
             HttpRequest request = HttpRequest.newBuilder()
@@ -72,7 +76,6 @@ public class AIHelper {
             }
 
             return extractTextFromResponse(response.body());
-
         } catch (AIServiceException e) {
             throw e;
         } catch (Exception e) {
@@ -80,15 +83,13 @@ public class AIHelper {
         }
     }
 
-    // Helper: Escapes quotes and newlines so Java Strings don't break JSON syntax
     private static String escapeJson(String text) {
         return text.replace("\\", "\\\\")
-                   .replace("\"", "\\\"")
-                   .replace("\n", "\\n")
-                   .replace("\r", "");
+                .replace("\"", "\\\"")
+                .replace("\n", "\\n")
+                .replace("\r", "");
     }
 
-    // Helper: Extracts the AI's reply from Gemini's JSON response without needing external JSON libraries
     private static String extractTextFromResponse(String json) throws AIServiceException {
         String marker = "\"text\": \"";
         int startIndex = json.indexOf(marker);
@@ -102,19 +103,22 @@ public class AIHelper {
         for (int i = startIndex; i < json.length(); i++) {
             char c = json.charAt(i);
             if (escaping) {
-                if (c == 'n') result.append('\n');
-                else if (c == '"') result.append('"');
-                else if (c == '\\') result.append('\\');
-                else result.append(c);
-                escaping = false;
-            } else {
-                if (c == '\\') {
-                    escaping = true;
+                if (c == 'n') {
+                    result.append('\n');
                 } else if (c == '"') {
-                    break;
+                    result.append('"');
+                } else if (c == '\\') {
+                    result.append('\\');
                 } else {
                     result.append(c);
                 }
+                escaping = false;
+            } else if (c == '\\') {
+                escaping = true;
+            } else if (c == '"') {
+                break;
+            } else {
+                result.append(c);
             }
         }
         return result.toString().trim();

@@ -1,7 +1,7 @@
 # Campus Lost & Found System (WIX1002 Track 2)
 
 ## Folder Structure
-- `backend/` : Java OOP models (`Item`, `LostItem`, `FoundItem`), `ItemManager`, `FileHandler`, `AIHelper`, `MainApp`, custom exceptions, and `BackendTestRunner`.
+- `backend/FOP_Hackathon/` : NetBeans Java project. Its `src/` contains the `model/`, `manager/`, `persistence/` (`FileHandler`), `service/` (`AIHelper`), `exception/`, and `util/` packages.
 - `frontend/`: Web UI (`index.html`, `style.css`) and Fetch API controller (`app.js`).
 - `data/`    : Pipe-delimited text persistence (`items.txt`).
 - `images/`  : Local item photos referenced by `imgPath`.
