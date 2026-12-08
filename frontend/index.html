@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UM Campus Lost &amp; Found Portal</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Top Navigation Header -->
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">UM</div>
+        <div>
+          <h1 class="brand-title">Campus Lost &amp; Found</h1>
+          <p class="brand-subtitle">Universiti Malaya Student Services Portal</p>
+        </div>
+      </div>
+
+      <!-- Report Screenshot Demo Controls (UI Preview Only) -->
+      <div class="demo-toolbar" aria-label="UI State Preview Controls">
+        <span class="demo-label">UI Preview:</span>
+        <button type="button" class="btn btn-outline-danger btn-sm" onclick="toggleDemoError()">
+          Toggle Error Alert
+        </button>
+        <button type="button" class="btn btn-outline-primary btn-sm" onclick="toggleDemoAI()">
+          Toggle AI Match
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-layout">
+    <!-- Red Error Alert Banner (Displays Java Custom Exceptions: InvalidItemException / StorageFullException) -->
+    <section id="errorBanner" class="error-banner" role="alert" aria-live="assertive" style="display: none;">
+      <div class="error-banner-content">
+        <span class="error-icon" aria-hidden="true">!</span>
+        <div>
+          <strong id="errorTitle">InvalidItemException:</strong>
+          <span id="errorMessage">Item name and description cannot be empty. Please complete all required fields before submitting.</span>
+        </div>
+      </div>
+      <button type="button" class="error-close" aria-label="Dismiss error" onclick="hideErrorBanner()">&times;</button>
+    </section>
+
+    <!-- Workspace Grid: Left Sidebar (Form + AI Box) & Right Main Area (Item Cards Grid) -->
+    <div class="workspace-grid">
+      <!-- Left Column: Report Input Form & AI Smart Match Panel -->
+      <aside class="sidebar-column">
+        <!-- Report Input Form Card -->
+        <section class="card form-card" aria-labelledby="formHeading">
+          <div class="card-header">
+            <h2 id="formHeading">Report Lost or Found Item</h2>
+            <p class="card-desc">Submit an item entry to the Java backend registry.</p>
+          </div>
+
+          <form id="reportForm" class="report-form" novalidate>
+            <!-- Item Type Switcher (LostItem vs FoundItem) -->
+            <div class="form-group">
+              <label class="form-label">Report Type</label>
+              <div class="type-toggle" role="radiogroup" aria-label="Item Type">
+                <label class="type-option">
+                  <input type="radio" name="itemType" value="LOST" checked onchange="handleTypeSwitch(this.value)" />
+                  <span>Lost Item</span>
+                </label>
+                <label class="type-option">
+                  <input type="radio" name="itemType" value="FOUND" onchange="handleTypeSwitch(this.value)" />
+                  <span>Found Item</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Item Name -->
+            <div class="form-group">
+              <label for="itemName" class="form-label">Item Name</label>
+              <input type="text" id="itemName" name="itemName" class="form-control" placeholder="e.g., Silver MacBook Air M2 / UM Matric Card" />
+            </div>
+
+            <!-- Category -->
+            <div class="form-group">
+              <label for="itemCategory" class="form-label">Category</label>
+              <select id="itemCategory" name="itemCategory" class="form-control">
+                <option value="Electronics">Electronics</option>
+                <option value="ID & Cards">ID &amp; Matric Cards</option>
+                <option value="Books & Stationery">Books &amp; Stationery</option>
+                <option value="Bags & Accessories">Bags &amp; Accessories</option>
+                <option value="Keys & Personal">Keys &amp; Personal Items</option>
+              </select>
+            </div>
+
+            <!-- Campus Location -->
+            <div class="form-group">
+              <label for="campusLocation" class="form-label">Campus Location</label>
+              <input type="text" id="campusLocation" name="campusLocation" class="form-control" placeholder="e.g., FSKTM Block A, Central Library Level 2" />
+            </div>
+
+            <!-- Subclass-Specific Field 1: LostItem -> lostDate -->
+            <div class="form-group" id="lostDateGroup">
+              <label for="lostDate" class="form-label">Lost Date <span class="badge-subtle">LostItem</span></label>
+              <input type="date" id="lostDate" name="lostDate" class="form-control" />
+            </div>
+
+            <!-- Subclass-Specific Field 2: FoundItem -> storageLocation -->
+            <div class="form-group" id="storageLocationGroup" style="display: none;">
+              <label for="storageLocation" class="form-label">Storage Location <span class="badge-subtle">FoundItem</span></label>
+              <input type="text" id="storageLocation" name="storageLocation" class="form-control" placeholder="e.g., FSKTM Security Counter / HEP Office" />
+            </div>
+
+            <!-- Description -->
+            <div class="form-group">
+              <label for="itemDescription" class="form-label">Description</label>
+              <textarea id="itemDescription" name="itemDescription" class="form-control" rows="3" placeholder="Color, brand, stickers, or identifying marks..."></textarea>
+            </div>
+
+            <!-- Contact Info & Sample Image Path (Matches items.txt 9 pipe-delimited fields) -->
+            <div class="form-row">
+              <div class="form-group">
+                <label for="contactInfo" class="form-label">Contact Info</label>
+                <input type="text" id="contactInfo" name="contactInfo" class="form-control" placeholder="012-3456789 / Email" />
+              </div>
+              <div class="form-group">
+                <label for="imagePath" class="form-label">Photo Asset</label>
+                <select id="imagePath" name="imagePath" class="form-control">
+                  <option value="images/sample1.jpg">images/sample1.jpg</option>
+                  <option value="images/sample2.jpg">images/sample2.jpg</option>
+                  <option value="images/sample3.jpg">images/sample3.jpg</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="submit" id="submitItemBtn" class="btn btn-primary btn-block">
+              Submit Report
+            </button>
+          </form>
+        </section>
+
+        <!-- Gemini AI Smart Match Result Box -->
+        <section id="aiResultPanel" class="card ai-panel" aria-labelledby="aiHeading">
+          <div class="ai-panel-header">
+            <div class="ai-title-group">
+              <span class="ai-sparkle" aria-hidden="true">&#10024;</span>
+              <h2 id="aiHeading">Gemini AI Smart Match</h2>
+            </div>
+            <button type="button" id="runAiMatchBtn" class="btn btn-ai btn-sm">
+              Find Match
+            </button>
+          </div>
+
+          <div id="aiResultBody" class="ai-result-body">
+            <div class="ai-match-badge">High Confidence Match &bull; 92%</div>
+            <p class="ai-match-item">
+              <strong>Matched Found Item:</strong> <span id="aiMatchedItem">[F-102] Black Sony WH-1000XM5 Headphones</span>
+            </p>
+            <p id="aiExplanation" class="ai-explanation">
+              Both records describe matte black over-ear Sony noise-cancelling headphones reported near UM Central Library within 24 hours.
+            </p>
+            <div class="ai-pickup-box">
+              <span class="ai-pickup-label">Pickup / Storage Location:</span>
+              <strong id="aiPickupLocation">Central Library Information Desk (Ground Floor)</strong>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Right Column: Filter Bar & Item Cards Grid -->
+      <section class="content-column" aria-labelledby="gridHeading">
+        <div class="toolbar-card">
+          <div>
+            <h2 id="gridHeading">Reported Campus Items</h2>
+            <p class="toolbar-subtitle">Showing <span id="visibleItemCount">4</span> records from <code>items.txt</code></p>
+          </div>
+
+          <div class="toolbar-controls">
+            <input type="search" id="searchInput" class="form-control search-input" placeholder="Search by item name or location..." aria-label="Search items" oninput="filterCardsUI()" />
+            <div class="filter-tabs" role="tablist" aria-label="Filter items by status">
+              <button type="button" class="filter-tab active" data-filter="ALL" onclick="setFilterTab(this, 'ALL')">All</button>
+              <button type="button" class="filter-tab" data-filter="LOST" onclick="setFilterTab(this, 'LOST')">Lost</button>
+              <button type="button" class="filter-tab" data-filter="FOUND" onclick="setFilterTab(this, 'FOUND')">Found</button>
+              <button type="button" class="filter-tab" data-filter="RESOLVED" onclick="setFilterTab(this, 'RESOLVED')">Resolved</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Item Cards Grid -->
+        <div id="itemsGrid" class="items-grid">
+          <!-- Sample Card 1: LostItem -->
+          <article class="item-card" data-status="LOST" data-search="sony wh-1000xm5 headphones central library">
+            <div class="card-media">
+              <img
+                src="images/sample1.jpg"
+                alt="Black Sony WH-1000XM5 Headphones"
+                onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22400%22 height=%22220%22 viewBox=%220 0 400 220%22><rect width=%22400%22 height=%22220%22 fill=%22%23eef2ff%22/><text x=%2250%25%22 y=%2246%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 font-family=%22sans-serif%22 font-size=%2216%22 font-weight=%22bold%22 fill=%22%234338ca%22>Electronics Photo</text><text x=%2250%25%22 y=%2260%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 font-family=%22monospace%22 font-size=%2212%22 fill=%22%236366f1%22>images/sample1.jpg</text></svg>';"
+              />
+              <span class="status-badge status-lost">LOST</span>
+              <span class="item-id-tag">#L-101</span>
+            </div>
+            <div class="card-body">
+              <div class="item-category">Electronics</div>
+              <h3 class="item-title">Sony WH-1000XM5 Headphones</h3>
+              <p class="item-desc">Matte black wireless headphones inside a grey hard carrying case. Left on study table.</p>
+              <ul class="item-meta">
+                <li><strong>Location:</strong> UM Central Library, Level 2</li>
+                <li><strong>Lost Date:</strong> 2026-12-02</li>
+                <li><strong>Contact:</strong> 011-2839401 (Wei Jin)</li>
+              </ul>
+            </div>
+            <div class="card-footer">
+              <button type="button" class="btn btn-resolve" data-action="resolve" data-id="L-101">Mark as Resolved</button>
+            </div>
+          </article>
+
+          <!-- Sample Card 2: FoundItem -->
+          <article class="item-card" data-status="FOUND" data-search="sony headphones central library information desk">
+            <div class="card-media">
+              <img
+                src="images/sample2.jpg"
+                alt="Found Black Headphones"
+                onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22400%22 height=%22220%22 viewBox=%220 0 400 220%22><rect width=%22400%22 height=%22220%22 fill=%22%23ecfdf5%22/><text x=%2250%25%22 y=%2246%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 font-family=%22sans-serif%22 font-size=%2216%22 font-weight=%22bold%22 fill=%22%23047857%22>Found Item Photo</text><text x=%2250%25%22 y=%2260%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 font-family=%22monospace%22 font-size=%2212%22 fill=%22%23059669%22>images/sample2.jpg</text></svg>';"
+              />
+              <span class="status-badge status-found">FOUND</span>
+              <span class="item-id-tag">#F-102</span>
+            </div>
+            <div class="card-body">
+              <div class="item-category">Electronics</div>
+              <h3 class="item-title">Black Sony Over-Ear Headphones</h3>
+              <p class="item-desc">Found unattended near the quiet reading zone power sockets around 4:30 PM.</p>
+              <ul class="item-meta">
+                <li><strong>Found At:</strong> UM Central Library, Level 2</li>
+                <li><strong>Storage:</strong> Library Info Desk (Ground Floor)</li>
+                <li><strong>Contact:</strong> 017-9920184 (Aisyah)</li>
+              </ul>
+            </div>
+            <div class="card-footer">
+              <button type="button" class="btn btn-resolve" data-action="resolve" data-id="F-102">Mark as Resolved</button>
+            </div>
+          </article>
+
+          <!-- Sample Card 3: FoundItem -->
+          <article class="item-card" data-status="FOUND" data-search="um matric card student id fsktm block a">
+            <div class="card-media">
+              <img
+                src="images/sample3.jpg"
+                alt="UM Student Matric Card"
+                onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22400%22 height=%22220%22 viewBox=%220 0 400 220%22><rect width=%22400%22 height=%22220%22 fill=%22%23eff6ff%22/><text x=%2250%25%22 y=%2246%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 font-family=%22sans-serif%22 font-size=%2216%22 font-weight=%22bold%22 fill=%22%231d4ed8%22>Matric Card Photo</text><text x=%2250%25%22 y=%2260%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 font-family=%22monospace%22 font-size=%2212%22 fill=%22%232563eb%22>images/sample3.jpg</text></svg>';"
+              />
+              <span class="status-badge status-found">FOUND</span>
+              <span class="item-id-tag">#F-103</span>
+            </div>
+            <div class="card-body">
+              <div class="item-category">ID &amp; Matric Cards</div>
+              <h3 class="item-title">UM Student Matric Card (23004819)</h3>
+              <p class="item-desc">Student smart card in a transparent lanyard holder picked up outside Lecture Hall 1.</p>
+              <ul class="item-meta">
+                <li><strong>Found At:</strong> FSKTM Block A Foyer</li>
+                <li><strong>Storage:</strong> FSKTM Dean's Office Counter</li>
+                <li><strong>Contact:</strong> 019-4418273 (Rabie)</li>
+              </ul>
+            </div>
+            <div class="card-footer">
+              <button type="button" class="btn btn-resolve" data-action="resolve" data-id="F-103">Mark as Resolved</button>
+            </div>
+          </article>
+
+          <!-- Sample Card 4: Resolved Item -->
+          <article class="item-card is-resolved" data-status="RESOLVED" data-search="hydro flask water bottle kk12 cafe">
+            <div class="card-media">
+              <img
+                src="images/sample1.jpg"
+                alt="Navy Blue Insulated Bottle"
+                onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22400%22 height=%22220%22 viewBox=%220 0 400 220%22><rect width=%22400%22 height=%22220%22 fill=%22%23f1f5f9%22/><text x=%2250%25%22 y=%2246%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 font-family=%22sans-serif%22 font-size=%2216%22 font-weight=%22bold%22 fill=%22%23475569%22>Resolved Item Photo</text><text x=%2250%25%22 y=%2260%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 font-family=%22monospace%22 font-size=%2212%22 fill=%22%2364748b%22>images/sample1.jpg</text></svg>';"
+              />
+              <span class="status-badge status-resolved">RESOLVED</span>
+              <span class="item-id-tag">#L-099</span>
+            </div>
+            <div class="card-body">
+              <div class="item-category">Keys &amp; Personal Items</div>
+              <h3 class="item-title">Navy Blue 32oz Insulated Flask</h3>
+              <p class="item-desc">Stainless steel bottle with FSKTM coding club sticker. Returned to owner.</p>
+              <ul class="item-meta">
+                <li><strong>Location:</strong> KK12 Cafeteria</li>
+                <li><strong>Lost Date:</strong> 2026-11-28</li>
+                <li><strong>Contact:</strong> 014-7729103 (Daniel)</li>
+              </ul>
+            </div>
+            <div class="card-footer">
+              <button type="button" class="btn btn-resolved-disabled" disabled>Claimed &amp; Resolved</button>
+            </div>
+          </article>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>Universiti Malaya &bull; Fundamentals of Programming (FOP) Project &bull; Track 2: Campus Life &amp; Student Services</p>
+    </div>
+  </footer>
+
+  <!-- Minimal UI-Only Script (No business validation or API calls; keeps all logic in Java backend) -->
+  <script>
+    let currentFilter = 'ALL';
+
+    function handleTypeSwitch(type) {
+      const lostGroup = document.getElementById('lostDateGroup');
+      const storageGroup = document.getElementById('storageLocationGroup');
+      if (type === 'LOST') {
+        lostGroup.style.display = 'block';
+        storageGroup.style.display = 'none';
+      } else {
+        lostGroup.style.display = 'none';
+        storageGroup.style.display = 'block';
+      }
+    }
+
+    function setFilterTab(btn, status) {
+      currentFilter = status;
+      document.querySelectorAll('.filter-tab').forEach(tab => tab.classList.remove('active'));
+      btn.classList.add('active');
+      filterCardsUI();
+    }
+
+    function filterCardsUI() {
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      const cards = document.querySelectorAll('#itemsGrid .item-card');
+      let visible = 0;
+
+      cards.forEach(card => {
+        const status = card.getAttribute('data-status');
+        const text = (card.getAttribute('data-search') + ' ' + card.innerText).toLowerCase();
+        const matchesStatus = currentFilter === 'ALL' || status === currentFilter;
+        const matchesQuery = !query || text.includes(query);
+
+        if (matchesStatus && matchesQuery) {
+          card.style.display = 'flex';
+          visible++;
+        } else {
+          card.style.display = 'none';
+        }
+      });
+
+      document.getElementById('visibleItemCount').textContent = visible;
+    }
+
+    function toggleDemoError() {
+      const banner = document.getElementById('errorBanner');
+      banner.style.display = banner.style.display === 'none' ? 'flex' : 'none';
+    }
+
+    function hideErrorBanner() {
+      document.getElementById('errorBanner').style.display = 'none';
+    }
+
+    function toggleDemoAI() {
+      const panel = document.getElementById('aiResultPanel');
+      panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+    }
+  </script>
+</body>
+</html>
