@@ -15,8 +15,7 @@ import java.nio.file.Files;
 public class AIHelper {
 
     private static final String API_KEY = loadApiKey();
-    private static final String ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + API_KEY;
-
+    private static final String ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + API_KEY;
     private static String loadApiKey() {
         try {
             return Files.readString(ProjectPaths.getProjectRoot().resolve(".env")).trim();

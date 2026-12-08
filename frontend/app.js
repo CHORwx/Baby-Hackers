@@ -1,89 +1,119 @@
 const API_BASE_URL = "http://localhost:8080";
+let currentFilter = "ALL";
+let cachedItems = [];
 
 document.addEventListener("DOMContentLoaded", () => {
-    setupTypeToggle();
     setupFormSubmit();
     setupAIMatchButton();
     loadItems();
 });
 
-function setupTypeToggle() {
-    const typeSelect = document.getElementById("itemType");
-    const lostDateGroup = document.getElementById("lostDateGroup");
+// Switch between Lost Date (LostItem) and Storage Location (FoundItem)
+function handleTypeSwitch(type) {
+    const lostGroup = document.getElementById("lostDateGroup");
     const storageGroup = document.getElementById("storageLocationGroup");
-    if (!typeSelect) return;
-
-    const updateVisibility = () => {
-        if (typeSelect.value === "LOST") {
-            if (lostDateGroup) lostDateGroup.style.display = "block";
-            if (storageGroup) storageGroup.style.display = "none";
-        } else {
-            if (lostDateGroup) lostDateGroup.style.display = "none";
-            if (storageGroup) storageGroup.style.display = "block";
-        }
-    };
-    typeSelect.addEventListener("change", updateVisibility);
-    updateVisibility();
+    if (type === "LOST") {
+        lostGroup.style.display = "block";
+        storageGroup.style.display = "none";
+    } else {
+        lostGroup.style.display = "none";
+        storageGroup.style.display = "block";
+    }
 }
 
+// Fetch all items from Java backend (GET /items)
 async function loadItems() {
     hideErrorBanner();
     try {
         const response = await fetch(`${API_BASE_URL}/items`);
         if (!response.ok) {
-            throw new Error((await response.text()) || `HTTP ${response.status}`);
+            throw new Error(`HTTP ${response.status}`);
         }
-        const items = await response.json();
-        renderItemCards(items);
+        cachedItems = await response.json();
+        renderItemCards(cachedItems);
+        populateAILostDropdown(cachedItems);
+        filterCardsUI();
     } catch (error) {
-        showErrorBanner("Failed to load items: " + error.message);
+        showErrorBanner("ConnectionError", "Cannot reach Java backend at localhost:8080. Make sure MainApp is running.");
     }
 }
 
+// Render cards into #itemsGrid using Member 3's exact CSS classes
 function renderItemCards(items) {
     const grid = document.getElementById("itemsGrid");
     if (!grid) return;
-
     grid.innerHTML = "";
+
     if (!items || items.length === 0) {
-        grid.innerHTML = `<p class="empty-msg">No lost or found items recorded yet.</p>`;
+        grid.innerHTML = `<p style="color: #64748b; padding: 12px;">No records found in items.txt yet.</p>`;
+        document.getElementById("visibleItemCount").textContent = "0";
         return;
     }
 
     items.forEach(item => {
-        const isLost = item.type === "LOST" || (item.id && item.id.startsWith("L"));
-        const badgeText = isLost ? "LOST" : "FOUND";
-        const badgeClass = isLost ? "badge-lost" : "badge-found";
-        const statusText = item.isResolved ? "Resolved" : "Active";
-        const extraDetail = isLost
-            ? `<p><strong>Lost Date:</strong> ${item.lostDate || "N/A"}</p>`
-            : `<p><strong>Storage Spot:</strong> ${item.storageLocation || "N/A"}</p>`;
-        const imgSrc = item.imgPath ? `../images/${item.imgPath}` : "../images/placeholder.jpg";
+        const isLost = item.type === "LOST";
+        const isResolved = Boolean(item.isResolved);
+        const cardStatus = isResolved ? "RESOLVED" : (isLost ? "LOST" : "FOUND");
+        const badgeClass = isResolved ? "status-resolved" : (isLost ? "status-lost" : "status-found");
+        const imgUrl = `/images/${encodeURIComponent(item.imgPath || "placeholder.jpg")}`;
 
-        const card = document.createElement("div");
-        card.className = `item-card ${item.isResolved ? "resolved-card" : ""}`;
+        const fallbackSvg = `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='220' viewBox='0 0 400 220'><rect width='400' height='220' fill='%23eef2ff'/><text x='50%' y='46%' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-size='16' font-weight='bold' fill='%234338ca'>${encodeURIComponent(item.name)}</text><text x='50%' y='60%' dominant-baseline='middle' text-anchor='middle' font-family='monospace' font-size='12' fill='%236366f1'>images/${encodeURIComponent(item.imgPath || "none")}</text></svg>`;
+
+        const extraMetaLine = isLost
+            ? `<li><strong>Location:</strong> ${escapeHtml(item.location)}</li>
+               <li><strong>Lost Date:</strong> ${escapeHtml(item.lostDate || "N/A")}</li>`
+            : `<li><strong>Found At:</strong> ${escapeHtml(item.location)}</li>
+               <li><strong>Storage:</strong> ${escapeHtml(item.storageLocation || "N/A")}</li>`;
+
+        const actionButton = isResolved
+            ? `<button type="button" class="btn btn-resolved-disabled" disabled>Claimed &amp; Resolved</button>`
+            : `<button type="button" class="btn btn-resolve" onclick="markAsResolved('${escapeHtml(item.id)}')">Mark as Resolved</button>`;
+
+        const card = document.createElement("article");
+        card.className = `item-card ${isResolved ? "is-resolved" : ""}`;
+        card.setAttribute("data-status", cardStatus);
+        card.setAttribute("data-search", `${item.id} ${item.name} ${item.description} ${item.location}`.toLowerCase());
+
         card.innerHTML = `
-            <div class="card-header">
-                <span class="badge ${badgeClass}">${badgeText}</span>
-                <span class="item-id">#${item.id}</span>
-                <span class="status-tag">${statusText}</span>
+            <div class="card-media">
+                <img src="${imgUrl}" alt="${escapeHtml(item.name)}" onerror="this.onerror=null; this.src='${fallbackSvg}';" />
+                <span class="status-badge ${badgeClass}">${cardStatus}</span>
+                <span class="item-id-tag">#${escapeHtml(item.id)}</span>
             </div>
-            <img src="${imgSrc}" alt="${item.name}" class="item-photo" onerror="this.src='../images/placeholder.jpg'"/>
             <div class="card-body">
-                <h3>${item.name}</h3>
-                <p><strong>Description:</strong> ${item.description}</p>
-                <p><strong>Location:</strong> ${item.location}</p>
-                ${extraDetail}
-                <p><strong>Contact:</strong> ${item.contact}</p>
+                <div class="item-category">${isLost ? "Lost Item Report" : "Found Item Report"}</div>
+                <h3 class="item-title">${escapeHtml(item.name)}</h3>
+                <p class="item-desc">${escapeHtml(item.description)}</p>
+                <ul class="item-meta">
+                    ${extraMetaLine}
+                    <li><strong>Contact:</strong> ${escapeHtml(item.contact)}</li>
+                </ul>
             </div>
-            <div class="card-actions">
-                ${!item.isResolved ? `<button class="btn-resolve" onclick="markAsResolved('${item.id}')">Mark as Resolved</button>` : ""}
+            <div class="card-footer">
+                ${actionButton}
             </div>
         `;
         grid.appendChild(card);
     });
 }
 
+// Populate the Gemini AI dropdown with unresolved LOST items
+function populateAILostDropdown(items) {
+    const select = document.getElementById("aiLostItemSelect");
+    if (!select) return;
+
+    const lostItems = items.filter(i => i.type === "LOST" && !i.isResolved);
+    if (lostItems.length === 0) {
+        select.innerHTML = `<option value="">No active LOST items available</option>`;
+        return;
+    }
+
+    select.innerHTML = lostItems
+        .map(item => `<option value="${escapeHtml(item.id)}">[${escapeHtml(item.id)}] ${escapeHtml(item.name)} (${escapeHtml(item.location)})</option>`)
+        .join("");
+}
+
+// Handle Form Submission -> POST /add
 function setupFormSubmit() {
     const form = document.getElementById("reportForm");
     if (!form) return;
@@ -92,111 +122,211 @@ function setupFormSubmit() {
         e.preventDefault();
         hideErrorBanner();
 
-        const formData = new FormData();
-        formData.append("type", document.getElementById("itemType").value);
-        formData.append("id", document.getElementById("itemId").value.trim());
-        formData.append("name", document.getElementById("itemName").value.trim());
-        formData.append("description", document.getElementById("itemDescription").value.trim());
-        formData.append("location", document.getElementById("itemLocation").value.trim());
-        formData.append("contact", document.getElementById("itemContact").value.trim());
-        formData.append("lostDate", document.getElementById("lostDate")?.value.trim() || "");
-        formData.append("storageLocation", document.getElementById("storageLocation")?.value.trim() || "");
-
-        const imageInput = document.getElementById("itemImage");
-        if (imageInput && imageInput.files.length > 0) {
-            formData.append("image", imageInput.files[0]);
-            formData.append("imgPath", imageInput.files[0].name);
-        } else {
-            formData.append("imgPath", "");
-        }
+        const submitBtn = document.getElementById("submitItemBtn");
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Submitting...";
 
         try {
+            const type = document.querySelector('input[name="itemType"]:checked').value;
+            const name = document.getElementById("itemName").value;
+            const category = document.getElementById("itemCategory").value;
+            const rawDesc = document.getElementById("itemDescription").value;
+            const location = document.getElementById("campusLocation").value;
+            const contact = document.getElementById("contactInfo").value;
+            const extraField = type === "LOST"
+                ? document.getElementById("lostDate").value
+                : document.getElementById("storageLocation").value;
+
+            // Prefix category into description if description is provided (keeps 9-column items.txt intact)
+            const description = rawDesc.trim() ? `[${category}] ${rawDesc.trim()}` : "";
+
+            // Read uploaded image as Base64 if selected
+            let imageName = "";
+            let imageBase64 = "";
+            const fileInput = document.getElementById("itemImageFile");
+            if (fileInput && fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+                imageName = file.name;
+                imageBase64 = await readFileAsBase64(file);
+            }
+
+            const payload = {
+                type,
+                name,
+                description,
+                location,
+                contact,
+                extraField,
+                imageName,
+                imageBase64
+            };
+
             const response = await fetch(`${API_BASE_URL}/add`, {
                 method: "POST",
-                body: formData
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
             });
 
-            if (response.status !== 200) {
-                throw new Error((await response.text()) || "Validation error from Java backend.");
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.error || "Failed to add item.");
             }
 
             form.reset();
-            setupTypeToggle();
+            handleTypeSwitch("LOST");
             await loadItems();
         } catch (error) {
-            showErrorBanner(error.message);
+            showErrorBanner("Custom Exception Caught:", error.message);
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Submit Report";
         }
     });
 }
 
+// Mark item as resolved -> POST /resolve
 async function markAsResolved(itemId) {
     hideErrorBanner();
     try {
         const response = await fetch(`${API_BASE_URL}/resolve`, {
             method: "POST",
-            headers: { "Content-Type": "text/plain" },
-            body: itemId
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: itemId })
         });
 
-        if (response.status !== 200) {
-            throw new Error((await response.text()) || "Failed to update item status.");
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.error || "Failed to resolve item.");
         }
         await loadItems();
     } catch (error) {
-        showErrorBanner(error.message);
+        showErrorBanner("Error:", error.message);
     }
 }
 
+// Run Gemini AI Smart Match -> POST /ai-match
 function setupAIMatchButton() {
-    const aiBtn = document.getElementById("aiMatchBtn");
-    if (!aiBtn) return;
+    const btn = document.getElementById("runAiMatchBtn");
+    if (!btn) return;
 
-    aiBtn.addEventListener("click", async () => {
+    btn.addEventListener("click", async () => {
         hideErrorBanner();
-        const spinner = document.getElementById("aiSpinner");
-        const resultBox = document.getElementById("aiResultBox");
-        const queryDesc = document.getElementById("aiQueryInput")?.value.trim() || "";
+        const select = document.getElementById("aiLostItemSelect");
+        const resultBody = document.getElementById("aiResultBody");
+        const selectedId = select ? select.value : "";
 
-        if (spinner) spinner.style.display = "block";
-        if (resultBox) resultBox.innerHTML = "";
+        if (!selectedId) {
+            showErrorBanner("InvalidItemException:", "Please select a LOST item first before running AI Match.");
+            return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = "Matching...";
+        resultBody.innerHTML = `
+            <div class="ai-match-badge">Querying Gemini API...</div>
+            <p class="ai-explanation">Comparing <strong>${escapeHtml(selectedId)}</strong> against all unresolved Found items in Java backend...</p>
+        `;
 
         try {
             const response = await fetch(`${API_BASE_URL}/ai-match`, {
                 method: "POST",
-                headers: { "Content-Type": "text/plain" },
-                body: queryDesc
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id: selectedId })
             });
 
-            if (response.status !== 200) {
-                throw new Error((await response.text()) || "AI matching service failed.");
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.error || "AI Service error.");
             }
 
-            const matchResult = await response.text();
-            if (resultBox) {
-                resultBox.innerHTML = `<div class="ai-success"><h4>AI Match Suggestions:</h4><p>${matchResult}</p></div>`;
-            }
+            resultBody.innerHTML = `
+                <div class="ai-match-badge">Gemini AI Analysis Complete</div>
+                <div class="ai-pickup-box">
+                    <span class="ai-pickup-label">AI Match Result for ${escapeHtml(selectedId)}:</span>
+                    <p class="ai-explanation" style="margin-top: 4px; white-space: pre-line;">${escapeHtml(data.matchResult)}</p>
+                </div>
+            `;
         } catch (error) {
-            showErrorBanner("AI Service Error: " + error.message);
+            resultBody.innerHTML = `
+                <div class="ai-match-badge" style="background:#fee2e2; color:#b91c1c;">AI Service Unavailable</div>
+                <p class="ai-explanation">${escapeHtml(error.message)}</p>
+            `;
+            showErrorBanner("AIServiceException:", error.message);
         } finally {
-            if (spinner) spinner.style.display = "none";
+            btn.disabled = false;
+            btn.textContent = "Find Match";
         }
     });
 }
 
-function showErrorBanner(message) {
-    const banner = document.getElementById("errorAlertBanner");
-    if (banner) {
-        banner.textContent = "Error: " + message;
-        banner.style.display = "block";
-    } else {
-        alert("Error: " + message);
-    }
+// Filter & Search Tabs
+function setFilterTab(btn, status) {
+    currentFilter = status;
+    document.querySelectorAll(".filter-tab").forEach(tab => tab.classList.remove("active"));
+    btn.classList.add("active");
+    filterCardsUI();
+}
+
+function filterCardsUI() {
+    const query = document.getElementById("searchInput").value.trim().toLowerCase();
+    const cards = document.querySelectorAll("#itemsGrid .item-card");
+    let visible = 0;
+
+    cards.forEach(card => {
+        const status = card.getAttribute("data-status");
+        const text = (card.getAttribute("data-search") + " " + card.innerText).toLowerCase();
+        const matchesStatus = currentFilter === "ALL" || status === currentFilter;
+        const matchesQuery = !query || text.includes(query);
+
+        if (matchesStatus && matchesQuery) {
+            card.style.display = "flex";
+            visible++;
+        } else {
+            card.style.display = "none";
+        }
+    });
+
+    document.getElementById("visibleItemCount").textContent = visible;
+}
+
+// UI Demo Preview & Error Helpers
+function toggleDemoError() {
+    const banner = document.getElementById("errorBanner");
+    document.getElementById("errorTitle").textContent = "InvalidItemException:";
+    document.getElementById("errorMessage").textContent = "Item name and description cannot be empty. Please complete all required fields.";
+    banner.style.display = banner.style.display === "none" ? "flex" : "none";
+}
+
+function showErrorBanner(title, message) {
+    const banner = document.getElementById("errorBanner");
+    document.getElementById("errorTitle").textContent = title;
+    document.getElementById("errorMessage").textContent = message;
+    banner.style.display = "flex";
 }
 
 function hideErrorBanner() {
-    const banner = document.getElementById("errorAlertBanner");
-    if (banner) {
-        banner.style.display = "none";
-        banner.textContent = "";
-    }
+    document.getElementById("errorBanner").style.display = "none";
+}
+
+function toggleDemoAI() {
+    const panel = document.getElementById("aiResultPanel");
+    panel.style.display = panel.style.display === "none" ? "block" : "none";
+}
+
+function readFileAsBase64(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+    });
+}
+
+function escapeHtml(str) {
+    if (str === null || str === undefined) return "";
+    return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
 }

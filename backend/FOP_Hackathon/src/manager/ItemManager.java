@@ -7,6 +7,7 @@ package manager;
 import exception.InvalidItemException;
 import exception.StorageFullException;
 import model.Item;
+import persistence.FileHandler;
 
 /**
  * Core backend manager using a fixed-capacity plain array (Item[100])
@@ -71,7 +72,7 @@ public class ItemManager {
         itemCount++;
 
         // Phase 3 Hook: Uncomment after Member 2 pushes FileHandler
-        // FileHandler.saveItems(items, itemCount);
+        FileHandler.saveItems(items, itemCount);
     }
 
     /**
@@ -97,6 +98,15 @@ public class ItemManager {
      */
     public int getItemCount() {
         return itemCount;
+    }
+
+    /**
+     * For MainApp to set on boot
+     */
+    public void setItemCount(int count) {
+        if (count >= 0 && count <= MAX_CAPACITY) {
+            this.itemCount = count;
+        }
     }
 
     /**
@@ -160,7 +170,7 @@ public class ItemManager {
         target.setResolved(true);
 
         // Phase 3 Hook: Uncomment after Member 2 pushes FileHandler
-        // FileHandler.saveItems(items, itemCount);
+        FileHandler.saveItems(items, itemCount);
     }
 
     /**
@@ -191,7 +201,7 @@ public class ItemManager {
         itemCount--;
 
         // Phase 3 Hook: Uncomment after Member 2 pushes FileHandler
-        // FileHandler.saveItems(items, itemCount);
+        FileHandler.saveItems(items, itemCount);
     }
 
     /**
