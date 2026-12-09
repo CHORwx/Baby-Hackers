@@ -6,18 +6,23 @@ document.addEventListener("DOMContentLoaded", () => {
     setupFormSubmit();
     setupAIMatchButton();
     loadItems();
+    realignFilterIndicator();
 });
 
 // Switch between Lost Date (LostItem) and Storage Location (FoundItem)
+// Also slides the toggle's selection indicator between the two options
 function handleTypeSwitch(type) {
     const lostGroup = document.getElementById("lostDateGroup");
     const storageGroup = document.getElementById("storageLocationGroup");
+    const toggle = document.getElementById("typeToggle");
     if (type === "LOST") {
         lostGroup.style.display = "block";
         storageGroup.style.display = "none";
+        if (toggle) toggle.classList.remove("is-found");
     } else {
         lostGroup.style.display = "none";
         storageGroup.style.display = "block";
+        if (toggle) toggle.classList.add("is-found");
     }
 }
 
@@ -38,6 +43,14 @@ async function loadItems() {
     }
 }
 
+// Inline SVG icons for item card meta rows (location, date, storage, contact)
+const META_ICONS = {
+    location: '<svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+    date: '<svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+    storage: '<svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>',
+    contact: '<svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.34 1.78.66 2.62a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.46-1.23a2 2 0 0 1 2.11-.45c.84.32 1.72.54 2.62.66A2 2 0 0 1 22 16.92z"/></svg>'
+};
+
 // Render cards into #itemsGrid using Member 3's exact CSS classes
 function renderItemCards(items) {
     const grid = document.getElementById("itemsGrid");
@@ -50,20 +63,20 @@ function renderItemCards(items) {
         return;
     }
 
-    items.forEach(item => {
+    items.forEach((item, index) => {
         const isLost = item.type === "LOST";
         const isResolved = Boolean(item.isResolved);
         const cardStatus = isResolved ? "RESOLVED" : (isLost ? "LOST" : "FOUND");
         const badgeClass = isResolved ? "status-resolved" : (isLost ? "status-lost" : "status-found");
         const imgUrl = `/images/${encodeURIComponent(item.imgPath || "placeholder.jpg")}`;
 
-        const fallbackSvg = `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='220' viewBox='0 0 400 220'><rect width='400' height='220' fill='%23eef2ff'/><text x='50%' y='46%' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-size='16' font-weight='bold' fill='%234338ca'>${encodeURIComponent(item.name)}</text><text x='50%' y='60%' dominant-baseline='middle' text-anchor='middle' font-family='monospace' font-size='12' fill='%236366f1'>images/${encodeURIComponent(item.imgPath || "none")}</text></svg>`;
+        const fallbackSvg = `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='220' viewBox='0 0 400 220'><rect width='400' height='220' fill='%23f4f4f5'/><text x='50%' y='46%' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-size='16' font-weight='bold' fill='%230a0a0a'>${encodeURIComponent(item.name)}</text><text x='50%' y='60%' dominant-baseline='middle' text-anchor='middle' font-family='monospace' font-size='12' fill='%2371717a'>images/${encodeURIComponent(item.imgPath || "none")}</text></svg>`;
 
         const extraMetaLine = isLost
-            ? `<li><strong>Location:</strong> ${escapeHtml(item.location)}</li>
-               <li><strong>Lost Date:</strong> ${escapeHtml(item.lostDate || "N/A")}</li>`
-            : `<li><strong>Found At:</strong> ${escapeHtml(item.location)}</li>
-               <li><strong>Storage:</strong> ${escapeHtml(item.storageLocation || "N/A")}</li>`;
+            ? `<li>${META_ICONS.location}<span><strong>Location:</strong> ${escapeHtml(item.location)}</span></li>
+               <li>${META_ICONS.date}<span><strong>Lost Date:</strong> ${escapeHtml(item.lostDate || "N/A")}</span></li>`
+            : `<li>${META_ICONS.location}<span><strong>Found At:</strong> ${escapeHtml(item.location)}</span></li>
+               <li>${META_ICONS.storage}<span><strong>Storage:</strong> ${escapeHtml(item.storageLocation || "N/A")}</span></li>`;
 
         const actionButton = isResolved
             ? `<button type="button" class="btn btn-resolved-disabled" disabled>Claimed &amp; Resolved</button>`
@@ -86,13 +99,15 @@ function renderItemCards(items) {
                 <p class="item-desc">${escapeHtml(item.description)}</p>
                 <ul class="item-meta">
                     ${extraMetaLine}
-                    <li><strong>Contact:</strong> ${escapeHtml(item.contact)}</li>
+                    <li>${META_ICONS.contact}<span><strong>Contact:</strong> ${escapeHtml(item.contact)}</span></li>
                 </ul>
             </div>
             <div class="card-footer">
                 ${actionButton}
             </div>
         `;
+        // Stagger the entrance so cards cascade in instead of popping at once
+        card.style.animationDelay = `${Math.min(index * 0.05, 0.5)}s`;
         grid.appendChild(card);
     });
 }
@@ -264,12 +279,30 @@ function setupAIMatchButton() {
 }
 
 // Filter & Search Tabs
+// Slides the black indicator pill behind whichever tab the user clicks
 function setFilterTab(btn, status) {
     currentFilter = status;
     document.querySelectorAll(".filter-tab").forEach(tab => tab.classList.remove("active"));
     btn.classList.add("active");
+    moveFilterIndicator(btn);
     filterCardsUI();
 }
+
+// Position the sliding indicator under a tab based on its measured size
+function moveFilterIndicator(btn) {
+    const indicator = document.getElementById("filterIndicator");
+    if (!indicator || !btn) return;
+    indicator.style.width = `${btn.offsetWidth}px`;
+    indicator.style.left = `${btn.offsetLeft}px`;
+}
+
+// Re-align the indicator with the active tab after cards re-render / resize
+function realignFilterIndicator() {
+    const active = document.querySelector(".filter-tab.active");
+    if (active) moveFilterIndicator(active);
+}
+
+window.addEventListener("resize", realignFilterIndicator);
 
 function filterCardsUI() {
     const query = document.getElementById("searchInput").value.trim().toLowerCase();

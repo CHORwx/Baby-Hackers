@@ -48,7 +48,8 @@
             <!-- Item Type Switcher (LostItem vs FoundItem) -->
             <div class="form-group">
               <label class="form-label">Report Type</label>
-              <div class="type-toggle" role="radiogroup" aria-label="Item Type">
+              <div class="type-toggle" id="typeToggle" role="radiogroup" aria-label="Item Type">
+                <span class="toggle-indicator" aria-hidden="true"></span>
                 <label class="type-option">
                   <input type="radio" name="itemType" value="LOST" checked onchange="handleTypeSwitch(this.value)" />
                   <span>Lost Item</span>
@@ -62,13 +63,19 @@
 
             <!-- Item Name -->
             <div class="form-group">
-              <label for="itemName" class="form-label">Item Name</label>
+              <label for="itemName" class="form-label">
+                <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                Item Name
+              </label>
               <input type="text" id="itemName" name="itemName" class="form-control" placeholder="e.g., Silver MacBook Air M2 / UM Matric Card" />
             </div>
 
             <!-- Category -->
             <div class="form-group">
-              <label for="itemCategory" class="form-label">Category</label>
+              <label for="itemCategory" class="form-label">
+                <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                Category
+              </label>
               <select id="itemCategory" name="itemCategory" class="form-control">
                 <option value="Electronics">Electronics</option>
                 <option value="ID & Cards">ID &amp; Matric Cards</option>
@@ -80,36 +87,54 @@
 
             <!-- Campus Location -->
             <div class="form-group">
-              <label for="campusLocation" class="form-label">Campus Location</label>
+              <label for="campusLocation" class="form-label">
+                <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                Campus Location
+              </label>
               <input type="text" id="campusLocation" name="campusLocation" class="form-control" placeholder="e.g., FSKTM Block A, Central Library Level 2" />
             </div>
 
             <!-- Subclass-Specific Field 1: LostItem -> lostDate -->
             <div class="form-group" id="lostDateGroup">
-              <label for="lostDate" class="form-label">Lost Date <span class="badge-subtle">LostItem</span></label>
+              <label for="lostDate" class="form-label">
+                <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                Lost Date <span class="badge-subtle">LostItem</span>
+              </label>
               <input type="date" id="lostDate" name="lostDate" class="form-control" />
             </div>
 
             <!-- Subclass-Specific Field 2: FoundItem -> storageLocation -->
             <div class="form-group" id="storageLocationGroup" style="display: none;">
-              <label for="storageLocation" class="form-label">Storage Location <span class="badge-subtle">FoundItem</span></label>
+              <label for="storageLocation" class="form-label">
+                <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>
+                Storage Location <span class="badge-subtle">FoundItem</span>
+              </label>
               <input type="text" id="storageLocation" name="storageLocation" class="form-control" placeholder="e.g., FSKTM Security Counter / HEP Office" />
             </div>
 
             <!-- Description -->
             <div class="form-group">
-              <label for="itemDescription" class="form-label">Description</label>
+              <label for="itemDescription" class="form-label">
+                <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="14" y2="18"/></svg>
+                Description
+              </label>
               <textarea id="itemDescription" name="itemDescription" class="form-control" rows="3" placeholder="Color, brand, stickers, or identifying marks..."></textarea>
             </div>
 
             <!-- Contact Info & Picture Upload -->
             <div class="form-row">
               <div class="form-group">
-                <label for="contactInfo" class="form-label">Contact Info</label>
+                <label for="contactInfo" class="form-label">
+                  <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.34 1.78.66 2.62a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.46-1.23a2 2 0 0 1 2.11-.45c.84.32 1.72.54 2.62.66A2 2 0 0 1 22 16.92z"/></svg>
+                  Contact Info
+                </label>
                 <input type="text" id="contactInfo" name="contactInfo" class="form-control" placeholder="012-3456789 / Email" />
               </div>
               <div class="form-group">
-                <label for="itemImageFile" class="form-label">Upload Picture</label>
+                <label for="itemImageFile" class="form-label">
+                  <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                  Upload Picture
+                </label>
                 <input type="file" id="itemImageFile" name="itemImageFile" class="form-control" accept="image/*" />
               </div>
             </div>
@@ -124,7 +149,7 @@
         <section id="aiResultPanel" class="card ai-panel" aria-labelledby="aiHeading">
           <div class="ai-panel-header">
             <div class="ai-title-group">
-              <span class="ai-sparkle" aria-hidden="true">&#10024;</span>
+              <svg class="ai-sparkle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.7L19.6 10l-5.7 1.9L12 17.6l-1.9-5.7L4.4 10l5.7-1.9z"/><path d="M19 3l.5 1.5L21 5l-1.5.5L19 7l-.5-1.5L17 5l1.5-.5z"/></svg>
               <h2 id="aiHeading">Gemini AI Smart Match</h2>
             </div>
             <button type="button" id="runAiMatchBtn" class="btn btn-ai btn-sm">
@@ -159,7 +184,8 @@
 
           <div class="toolbar-controls">
             <input type="search" id="searchInput" class="form-control search-input" placeholder="Search by item name or location..." aria-label="Search items" oninput="filterCardsUI()" />
-            <div class="filter-tabs" role="tablist" aria-label="Filter items by status">
+            <div class="filter-tabs" id="filterTabs" role="tablist" aria-label="Filter items by status">
+              <span class="filter-indicator" id="filterIndicator" aria-hidden="true"></span>
               <button type="button" class="filter-tab active" data-filter="ALL" onclick="setFilterTab(this, 'ALL')">All</button>
               <button type="button" class="filter-tab" data-filter="LOST" onclick="setFilterTab(this, 'LOST')">Lost</button>
               <button type="button" class="filter-tab" data-filter="FOUND" onclick="setFilterTab(this, 'FOUND')">Found</button>
