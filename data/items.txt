@@ -2,3 +2,6 @@ LOST|L001|Water Bottle|Navy blue with UM sticker|Main Library Level 2|bottle_01.
 FOUND|F001|Water Bottle|Blue HydroFlask with university sticker|Main Library 2nd Floor|found_bottle.jpg|019-8765432|false|Library Counter
 LOST|L002|Student Matric Card|UM matric card in clear holder|FSKTM Block A Foyer|matric_01.jpg|011-2233445|false|2026-12-01
 FOUND|F002|Rowlet plush|[Keys & Personal] a round, funny looking rowlet plush|FSKTM blok A outside, on top of tree|f002.jpg|012345678|true|same place
+FOUND|F003|Teddy bear|[Keys & Personal] brown bear with beige overalls|KK11, Blok B, Room 410|f003.jpg|01231231|false|Blok B dobi
+LOST|L003|Razer mouse|[Electronics] Razer x Basilisk X2 mouse, black|FSKTM MM1|l003.jpg|0128839981|false|2026-12-02
+LOST|L004|Dog plush|[Keys & Personal] Slightly worn|KK7, Blok A|l004.jpg|0112653522|false|2026-09-16
