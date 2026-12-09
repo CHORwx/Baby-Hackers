@@ -1,11 +1,25 @@
+# Secrets & API Keys
 .env
 config.properties
 api_key.txt
+
+# Compiled Java & Build Outputs
 *.class
 out/
 bin/
-.idea/
+**/build/
+
+# VS Code & Java Language Server Metadata
 .vscode/
+.classpath
+.project
+.settings/
+
+# NetBeans & IntelliJ IDEA Files
+**/nbproject/private/
+.idea/
 *.iml
+
+# OS Generated Files
 .DS_Store
 Thumbs.db
