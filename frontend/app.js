@@ -187,6 +187,10 @@ function setupFormSubmit() {
 // Mark item as resolved -> POST /resolve
 async function markAsResolved(itemId) {
     hideErrorBanner();
+
+    const confirmed = window.confirm(`Mark item ${itemId} as resolved?\n\nThis marks the report as claimed/resolved and cannot be undone from the UI.`);
+    if (!confirmed) return;
+
     try {
         const response = await fetch(`${API_BASE_URL}/resolve`, {
             method: "POST",
