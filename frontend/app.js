@@ -228,10 +228,50 @@ async function markAsResolved(itemId) {
         if (!response.ok) {
             throw new Error(data.error || "Failed to resolve item.");
         }
+        celebrateCard(itemId);
         await loadItems();
     } catch (error) {
         showErrorBanner("Error:", error.message);
     }
+}
+
+// Burst confetti inside the resolved item's card before the grid re-renders
+const CONFETTI_COLORS = ["#7c6cd9", "#6abf8e", "#d985b3", "#85a8dd", "#f2c94c", "#ffffff"];
+
+function celebrateCard(itemId) {
+    const target = [...document.querySelectorAll("#itemsGrid .item-card")].find(el => el.textContent.includes(`#${itemId}`));
+    if (!target) return;
+
+    // Anchor a fixed overlay to the card's on-screen rect (on document.body)
+    // so the grid re-render after /resolve never destroys the burst mid-flight
+    const rect = target.getBoundingClientRect();
+    const layer = document.createElement("div");
+    layer.className = "confetti-layer";
+    layer.style.left = `${rect.left}px`;
+    layer.style.top = `${rect.top}px`;
+    layer.style.width = `${rect.width}px`;
+    layer.style.height = `${rect.height}px`;
+    document.body.appendChild(layer);
+    const pieceCount = 26;
+
+    for (let i = 0; i < pieceCount; i++) {
+        const piece = document.createElement("div");
+        piece.className = "confetti-piece";
+        piece.style.left = `${Math.random() * 100}%`;
+        piece.style.top = `${Math.random() * 30}%`;
+        piece.style.backgroundColor = CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)];
+
+        // Random horizontal drift, fall distance, spin, and timing per piece
+        piece.style.setProperty("--confetti-x", `${(Math.random() - 0.5) * 120}px`);
+        piece.style.setProperty("--confetti-y", `${rect.height * 0.6 + Math.random() * 60}px`);
+        piece.style.setProperty("--confetti-rot", `${(Math.random() > 0.5 ? 1 : -1) * (180 + Math.random() * 360)}deg`);
+        piece.style.animationDelay = `${Math.random() * 0.15}s`;
+        piece.style.animationDuration = `${0.8 + Math.random() * 0.6}s`;
+        layer.appendChild(piece);
+    }
+
+    // Remove the layer once every piece has finished falling
+    setTimeout(() => layer.remove(), 1800);
 }
 
 // Run Gemini AI Smart Match -> POST /ai-match
