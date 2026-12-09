@@ -290,27 +290,16 @@ function filterCardsUI() {
 }
 
 // UI Demo Preview & Error Helpers
-function toggleDemoError() {
-    const banner = document.getElementById("errorBanner");
-    document.getElementById("errorTitle").textContent = "InvalidItemException:";
-    document.getElementById("errorMessage").textContent = "Item name and description cannot be empty. Please complete all required fields.";
-    banner.style.display = banner.style.display === "none" ? "flex" : "none";
-}
-
 function showErrorBanner(title, message) {
     const banner = document.getElementById("errorBanner");
     document.getElementById("errorTitle").textContent = title;
     document.getElementById("errorMessage").textContent = message;
     banner.style.display = "flex";
+    banner.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 function hideErrorBanner() {
     document.getElementById("errorBanner").style.display = "none";
-}
-
-function toggleDemoAI() {
-    const panel = document.getElementById("aiResultPanel");
-    panel.style.display = panel.style.display === "none" ? "block" : "none";
 }
 
 function readFileAsBase64(file) {
