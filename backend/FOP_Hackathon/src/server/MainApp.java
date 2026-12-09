@@ -129,6 +129,27 @@ public class MainApp {
                 }
             });
 
+            // 4b. POST /unresolve -> Reverts a resolved item back to active and saves to items.txt
+            server.createContext("/unresolve", exchange -> {
+                if (handlePreflight(exchange)) return;
+                if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
+                    sendJsonError(exchange, 405, "Method not allowed. Use POST.");
+                    return;
+                }
+
+                try {
+                    String body = readRequestBody(exchange);
+                    String id = extractJsonString(body, "id");
+                    itemManager.markAsUnresolved(id);
+                    FileHandler.saveItems(itemManager.getRawItems(), itemManager.getItemCount());
+
+                    sendResponse(exchange, 200, "application/json; charset=UTF-8",
+                            "{\"message\":\"Item " + escapeJson(id) + " marked as unresolved.\"}");
+                } catch (InvalidItemException e) {
+                    sendJsonError(exchange, 400, e.getMessage());
+                }
+            });
+
             // 5. POST /ai-match -> Runs Gemini Smart Matcher on a LostItem
             server.createContext("/ai-match", exchange -> {
                 if (handlePreflight(exchange)) return;

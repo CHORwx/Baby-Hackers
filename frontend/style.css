@@ -501,14 +501,40 @@ textarea.form-control {
   border-color: #b3cced;
 }
 
-.btn-resolved-disabled {
+/* Hover-swap button on resolved cards: "Claimed & Resolved" becomes
+   "Mark as Unresolved" when the user hovers over it */
+.btn-unresolve {
+  position: relative;
   width: 100%;
-  background-color: #ececec;
+  display: block;
   border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background-color: #ececec;
   color: var(--text-muted);
   font-size: 0.83rem;
+  font-weight: 600;
   padding: 8px 12px;
-  cursor: not-allowed;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.btn-unresolve .label-unresolve {
+  display: none;
+}
+
+.btn-unresolve:hover {
+  background-color: var(--tint-pink);
+  border-color: #f0cbdb;
+  color: #a34e78;
+}
+
+.btn-unresolve:hover .label-resolved {
+  display: none;
+}
+
+.btn-unresolve:hover .label-unresolve {
+  display: inline;
 }
 
 /* Gemini AI Smart Match Panel */

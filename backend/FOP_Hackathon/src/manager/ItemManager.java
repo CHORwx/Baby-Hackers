@@ -163,11 +163,25 @@ public class ItemManager {
      * Marks an existing item as resolved/claimed by ID.
      */
     public void markAsResolved(String id) throws InvalidItemException {
+        setResolvedState(id, true);
+    }
+
+    /**
+     * Reverts a resolved item back to its active unresolved state by ID.
+     */
+    public void markAsUnresolved(String id) throws InvalidItemException {
+        setResolvedState(id, false);
+    }
+
+    /**
+     * Flips an item's resolved flag and persists the change to items.txt.
+     */
+    private void setResolvedState(String id, boolean resolved) throws InvalidItemException {
         Item target = getItemById(id);
         if (target == null) {
             throw new InvalidItemException("Item with ID '" + id + "' was not found.");
         }
-        target.setResolved(true);
+        target.setResolved(resolved);
 
         // Phase 3 Hook: Uncomment after Member 2 pushes FileHandler
         FileHandler.saveItems(items, itemCount);

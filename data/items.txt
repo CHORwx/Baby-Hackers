@@ -5,3 +5,5 @@ FOUND|F002|Rowlet plush|[Keys & Personal] a round, funny looking rowlet plush|FS
 FOUND|F003|Teddy bear|[Keys & Personal] brown bear with beige overalls|KK11, Blok B, Room 410|f003.jpg|01231231|false|Blok B dobi
 LOST|L003|Razer mouse|[Electronics] Razer x Basilisk X2 mouse, black|FSKTM MM1|l003.jpg|0128839981|false|2026-12-02
 LOST|L004|Dog plush|[Keys & Personal] Slightly worn|KK7, Blok A|l004.jpg|0112653522|false|2026-09-16
+LOST|L005|Teddy bear with hat|[Keys & Personal] name is An An!!! Is wearing a green shirt and green hat|FKUM somewhere|l005.jpeg|ljkkkk@gmail.com|false|2026-12-08
+FOUND|F004|Teddy bear|[Keys & Personal] Teddy bear with green hat, found on roadside|FKUM|f004.jpeg|011-51515151|false|FKUM Main office

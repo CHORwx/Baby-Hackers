@@ -5,9 +5,40 @@ let cachedItems = [];
 document.addEventListener("DOMContentLoaded", () => {
     setupFormSubmit();
     setupAIMatchButton();
+    setupUnresolveButtons();
+    buildIconTrack();
     loadItems();
     realignFilterIndicator();
 });
+
+// Clone the header icon set until the track is comfortably wider than the
+// visible strip, so the -50% CSS loop always has icons ahead of the edge
+// and never jumps back mid-scroll (the old "gif reset" bug)
+function buildIconTrack() {
+    const track = document.getElementById("iconTrack");
+    const strip = document.querySelector(".header-icons");
+    const set = track ? track.querySelector(".icon-set") : null;
+    if (!track || !strip || !set) return;
+
+    // Always at least one duplicate (2 sets) so the loop math holds
+    let sets = [...track.querySelectorAll(".icon-set")];
+    while (sets.length < 2 || track.scrollWidth < strip.clientWidth * 2) {
+        track.appendChild(set.cloneNode(true));
+        sets = [...track.querySelectorAll(".icon-set")];
+        if (sets.length > 12) break; // safety valve for very wide screens
+    }
+}
+
+// Delegated clicks for the hover-swap "Mark as Unresolved" buttons
+// (cards re-render constantly, so binding lives on the grid container)
+function setupUnresolveButtons() {
+    const grid = document.getElementById("itemsGrid");
+    if (!grid) return;
+    grid.addEventListener("click", (e) => {
+        const btn = e.target.closest(".btn-unresolve");
+        if (btn) unmarkAsResolved(btn.dataset.id);
+    });
+}
 
 // Switch between Lost Date (LostItem) and Storage Location (FoundItem)
 // Also slides the toggle's selection indicator between the two options
@@ -90,7 +121,10 @@ function renderItemCards(items) {
                <li>${META_ICONS.storage}<span><strong>Storage:</strong> ${escapeHtml(item.storageLocation || "N/A")}</span></li>`;
 
         const actionButton = isResolved
-            ? `<button type="button" class="btn btn-resolved-disabled" disabled>Claimed &amp; Resolved</button>`
+            ? `<button type="button" class="btn-unresolve" data-id="${escapeHtml(item.id)}">
+                   <span class="label-resolved">Claimed &amp; Resolved</span>
+                   <span class="label-unresolve">Mark as Unresolved</span>
+               </button>`
             : `<button type="button" class="btn btn-resolve" onclick="markAsResolved('${escapeHtml(item.id)}')">Mark as Resolved</button>`;
 
         const card = document.createElement("article");
@@ -229,6 +263,30 @@ async function markAsResolved(itemId) {
             throw new Error(data.error || "Failed to resolve item.");
         }
         celebrateCard(itemId);
+        await loadItems();
+    } catch (error) {
+        showErrorBanner("Error:", error.message);
+    }
+}
+
+// Revert a resolved item back to active -> POST /unresolve
+async function unmarkAsResolved(itemId) {
+    hideErrorBanner();
+
+    const confirmed = window.confirm(`Mark item ${itemId} as unresolved?\n\nThe report will return to its active unresolved state.`);
+    if (!confirmed) return;
+
+    try {
+        const response = await fetch(`${API_BASE_URL}/unresolve`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: itemId })
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.error || "Failed to unresolve item.");
+        }
         await loadItems();
     } catch (error) {
         showErrorBanner("Error:", error.message);
