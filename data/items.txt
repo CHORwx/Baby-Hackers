@@ -7,3 +7,4 @@ LOST|L003|Razer mouse|[Electronics] Razer x Basilisk X2 mouse, black|FSKTM MM1|l
 LOST|L004|Dog plush|[Keys & Personal] Slightly worn|KK7, Blok A|l004.jpg|0112653522|false|2026-09-16
 LOST|L005|Teddy bear with hat|[Keys & Personal] name is An An!!! Is wearing a green shirt and green hat|FKUM somewhere|l005.jpeg|ljkkkk@gmail.com|false|2026-12-08
 FOUND|F004|Teddy bear|[Keys & Personal] Teddy bear with green hat, found on roadside|FKUM|f004.jpeg|011-51515151|false|FKUM Main office
+LOST|L006|Headphones|[Electronics] White, razer brand, with mic|In my room|l006.jpg|01151515151|false|2026-12-02
